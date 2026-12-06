@@ -34,8 +34,17 @@ import {
 import FormAlert from '@/components/ui/FormAlert'
 import { ConfirmButton } from '@/components/ui/bits'
 import { toaster } from '@/components/ui/toaster'
-import { useDeleteTariff, useReplaceGroups, useReplaceTiers, useTariff, useUpdateTariff } from '@/hooks/api'
-import { money, schemeCost } from '@/lib/tariff'
+import {
+  type QuoteTariff,
+  useDeleteTariff,
+  useReplaceGroups,
+  useReplaceTiers,
+  useTariff,
+  useTariffQuote,
+  useUpdateTariff,
+} from '@/hooks/api'
+import { money } from '@/lib/tariff'
+import { useDebounced } from '@/hooks/useDebounced'
 import { ApiError, errorMessage } from '@/network/responses'
 import type { TariffScheme } from '@/network/types'
 
@@ -307,7 +316,7 @@ const SAMPLES = [0, 50, 100, 200, 350, 650, 1000, 1500]
 
 /**
  * Monthly bills under the draft rates and the saved stamp and zero fee,
- * priced the same way as the API.
+ * priced by the API (POST /tariff-quote) once the rates stop changing.
  */
 function PricePreview({
   scheme,
@@ -319,6 +328,13 @@ function PricePreview({
   const [custom, setCustom] = useState('300')
   const rows = [...new Set([...SAMPLES, Number(custom)].filter((k) => Number.isFinite(k) && k >= 0))].sort((a, b) => a - b)
   const valid = scheme.tiers.every((t) => t.rate_per_kwh !== '') && scheme.groups.every((g) => g.tiers.every((t) => t.rate_per_kwh !== ''))
+  // Debounced as JSON, which compares by value, so typing settles first.
+  const draft = useDebounced(valid ? JSON.stringify({ scheme: { ...scheme, currency } }) : '', 300)
+  const kwh = useDebounced(rows.join(','), 300)
+  const quote = useTariffQuote(
+    draft ? (JSON.parse(draft) as QuoteTariff) : null,
+    kwh ? kwh.split(',').map(Number) : [],
+  )
   if (!valid) return null
   return (
     <Stack gap={2}>
@@ -329,31 +345,37 @@ function PricePreview({
           <Input size="xs" w="28" type="number" min={0} value={custom} onChange={(e) => setCustom(e.target.value)} />
         </Field.Root>
       </HStack>
-      <SimpleGrid columns={{ base: 1, md: 2 }}>
-        <Table.Root size="sm">
-          <Table.Header>
-            <Table.Row>
-              <Table.ColumnHeader>Month&apos;s use</Table.ColumnHeader>
-              {scheme.groups.length > 0 && <Table.ColumnHeader>Group</Table.ColumnHeader>}
-              <Table.ColumnHeader textAlign="end">Bill</Table.ColumnHeader>
-              <Table.ColumnHeader textAlign="end">Per kWh</Table.ColumnHeader>
-            </Table.Row>
-          </Table.Header>
-          <Table.Body>
-            {rows.map((kwh) => {
-              const { cost, group, zero } = schemeCost(scheme, kwh)
-              return (
-                <Table.Row key={kwh} fontWeight={kwh === Number(custom) ? 'semibold' : undefined}>
-                  <Table.Cell>{kwh} kWh</Table.Cell>
-                  {scheme.groups.length > 0 && <Table.Cell>{zero ? 'zero fee' : group}</Table.Cell>}
-                  <Table.Cell textAlign="end">{money(cost, currency)}</Table.Cell>
-                  <Table.Cell textAlign="end">{kwh > 0 ? (cost / kwh).toFixed(3) : '—'}</Table.Cell>
-                </Table.Row>
-              )
-            })}
-          </Table.Body>
-        </Table.Root>
-      </SimpleGrid>
+      <FormAlert status="error">{quote.error ? errorMessage(quote.error) : undefined}</FormAlert>
+      {quote.isPending ? (
+        <Skeleton h="40" />
+      ) : (
+        <SimpleGrid columns={{ base: 1, md: 2 }} opacity={quote.isFetching ? 0.6 : 1}>
+          <Table.Root size="sm">
+            <Table.Header>
+              <Table.Row>
+                <Table.ColumnHeader>Month&apos;s use</Table.ColumnHeader>
+                {scheme.groups.length > 0 && <Table.ColumnHeader>Group</Table.ColumnHeader>}
+                <Table.ColumnHeader textAlign="end">Bill</Table.ColumnHeader>
+                <Table.ColumnHeader textAlign="end">Per kWh</Table.ColumnHeader>
+              </Table.Row>
+            </Table.Header>
+            <Table.Body>
+              {quote.data?.quotes.map((q) => {
+                const kwh = Number(q.kwh)
+                const cost = Number(q.cost)
+                return (
+                  <Table.Row key={q.kwh} fontWeight={kwh === Number(custom) ? 'semibold' : undefined}>
+                    <Table.Cell>{kwh} kWh</Table.Cell>
+                    {scheme.groups.length > 0 && <Table.Cell>{q.zero_fee ? 'zero fee' : q.group}</Table.Cell>}
+                    <Table.Cell textAlign="end">{money(cost, currency)}</Table.Cell>
+                    <Table.Cell textAlign="end">{kwh > 0 ? (cost / kwh).toFixed(3) : '—'}</Table.Cell>
+                  </Table.Row>
+                )
+              })}
+            </Table.Body>
+          </Table.Root>
+        </SimpleGrid>
+      )}
     </Stack>
   )
 }

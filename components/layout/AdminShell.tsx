@@ -7,7 +7,7 @@ import { Badge, Box, Button, Center, Container, Flex, Heading, HStack, Spinner, 
 import { LuFileText, LuFolderKanban, LuLayoutDashboard, LuReceipt, LuUsers } from 'react-icons/lu'
 import FormAlert from '../ui/FormAlert'
 import { ADMIN_PERMISSION, useLogout, useMe } from '../../hooks/api'
-import { useSession } from '../../lib/session'
+import { useSignedIn } from '../../lib/session'
 import { errorMessage } from '../../network/responses'
 import type { Me } from '../../network/types'
 
@@ -35,7 +35,7 @@ const noSubscribe = () => () => {}
  * every admin request, so this is a convenience, not the security boundary.
  */
 export default function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
-  const token = useSession((s) => s.token)
+  const signedIn = useSignedIn()
   // The session lives in localStorage, so the server and the first client
   // render both show the spinner; the check happens on the client only.
   const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false)
@@ -44,10 +44,10 @@ export default function AdminShell({ title, actions, children }: { title: string
   const me = useMe()
 
   useEffect(() => {
-    if (hydrated && !token) router.replace(`/login?next=${encodeURIComponent(pathname)}`)
-  }, [hydrated, token, router, pathname])
+    if (hydrated && !signedIn) router.replace(`/login?next=${encodeURIComponent(pathname)}`)
+  }, [hydrated, signedIn, router, pathname])
 
-  if (!hydrated || !token || me.isPending) return <Loading />
+  if (!hydrated || !signedIn || me.isPending) return <Loading />
   if (me.error) {
     return (
       <Container maxW="md" py={16}>

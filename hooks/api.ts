@@ -1,16 +1,16 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../network/client'
-import { useSession } from '../lib/session'
+import { useSession, useSignedIn } from '../lib/session'
 import type {
   AdminProject,
   AdminStats,
   AdminUser,
-  AuthToken,
   EnergyDocument,
   Me,
   Paged,
   SeedResult,
   TariffGroup,
+  TariffQuote,
   TariffScheme,
   TariffTier,
 } from '../network/types'
@@ -30,11 +30,11 @@ const qs = (params: Record<string, string | number | undefined>) => {
 // ------------------------------------------------------------------ session
 
 export function useMe() {
-  const token = useSession((s) => s.token)
+  const signedIn = useSignedIn()
   return useQuery({
     queryKey: ['me'],
     queryFn: () => api<Me>('users/me'),
-    enabled: Boolean(token),
+    enabled: signedIn,
     staleTime: 60 * 1000,
   })
 }
@@ -44,10 +44,15 @@ export function useLogin() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (credentials: { email: string; password: string }) =>
-      api<{ data: AuthToken }>('tokens/authentication', { method: 'POST', body: credentials, auth: false }),
+      // The API keeps the token in an httpOnly cookie and returns its expiry.
+      api<{ data: { expiry: string } }>('tokens/authentication', {
+        method: 'POST',
+        body: { ...credentials, session: 'cookie' },
+        auth: false,
+      }),
     onSuccess: ({ data }) => {
       queryClient.clear()
-      setSession(data.token, data.expiry)
+      setSession(data.expiry)
     },
   })
 }
@@ -170,6 +175,8 @@ function useInvalidateTariffs() {
   return () => {
     queryClient.invalidateQueries({ queryKey: ['tariffs'] })
     queryClient.invalidateQueries({ queryKey: ['admin', 'stats'] })
+    // Bills quoted for saved schemes change with their rates.
+    queryClient.invalidateQueries({ queryKey: ['tariff-quote'] })
   }
 }
 
@@ -270,5 +277,33 @@ export function useDeleteDocument() {
   return useMutation({
     mutationFn: (id: number) => api<unknown>(`energy-documents/${id}`, { method: 'DELETE' }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['documents'] }),
+  })
+}
+
+// ------------------------------------------------------------------ quotes
+
+/** What the API prices with: a saved scheme, or unsaved rates for previews. */
+export type QuoteTariff =
+  | { scheme_id: number }
+  | { scheme: Pick<TariffScheme, 'tiers' | 'groups' | 'stamp_per_kwh' | 'zero_month_fee'> & { currency?: string } }
+
+/**
+ * Monthly bills for `kwh` under the tariff, priced by the API
+ * (POST /tariff-quote), so the dashboard shows exactly what users are
+ * charged. Disabled while `tariff` is null.
+ */
+export function useTariffQuote(tariff: QuoteTariff | null, kwh: number[]) {
+  return useQuery({
+    queryKey: ['tariff-quote', tariff, kwh],
+    queryFn: async () =>
+      (
+        await api<{ data: TariffQuote }>('tariff-quote', {
+          method: 'POST',
+          body: { ...tariff, kwh: kwh.map(String) },
+        })
+      ).data,
+    enabled: tariff !== null && kwh.length > 0,
+    placeholderData: keepPreviousData,
+    staleTime: 5 * 60 * 1000,
   })
 }

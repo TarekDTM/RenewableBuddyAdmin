@@ -36,7 +36,7 @@ at build time). Its origin must be in the API's `TRUSTED_CORS_ORIGINS`.
 | `/users/[id]` | Rename, activate or deactivate, set permissions, "Make admin", delete (with their projects and readings) |
 | `/projects` | Every project with its owner, tariff, devices and last reading; search by title or owner email, filter by owner (`?owner=`), delete |
 | `/tariffs` | Tariff schemes, what 300 kWh a month costs under each, and **Seed official tariffs** |
-| `/tariffs/new`, `/tariffs/[id]` | Create a scheme and edit its details (including the stamp per kWh and the zero-consumption fee) and rates: progressive tiers, or consumption groups with their own tiers and monthly fee. A bill preview prices sample months, 0 kWh included, with the unsaved rates, by the API's rule |
+| `/tariffs/new`, `/tariffs/[id]` | Create a scheme and edit its details (including the stamp per kWh and the zero-consumption fee) and rates: progressive tiers, or consumption groups with their own tiers and monthly fee. A bill preview prices sample months, 0 kWh included, with the unsaved rates; the API prices them (`POST /v1/tariff-quote`) |
 | `/documents` | Energy documents: list, create, edit, delete |
 
 ### Seeding tariffs
@@ -56,7 +56,7 @@ The API enforces these; the dashboard also hides or disables the controls:
   being overwritten;
 - a tariff scheme that projects use can't be deleted.
 
-The session token is kept in `localStorage` under its own key, separate from the web app's.
+Sign-in asks the API for a cookie session: the token lives in an httpOnly cookie that page scripts can't read, and `localStorage` keeps only its expiry. The web app uses the same cookie, so signing in or out of one does the same in the other in the same browser.
 
 ## Scripts
 
@@ -66,7 +66,7 @@ The session token is kept in `localStorage` under its own key, separate from the
 | `pnpm build` / `pnpm start` | Production build and server (port 3001) |
 | `pnpm typecheck` | TypeScript check |
 | `pnpm lint` | oxlint (`.oxlintrc.json`, same rules as the web app) |
-| `pnpm test` | Unit tests (Vitest, `tests/`): the preview's tariff pricing against the API's hand-worked bills |
+| `pnpm test` | Unit tests (Vitest, `tests/`) for the tariff helpers |
 
 CI (`.github/workflows/ci.yml`) runs install, typecheck, lint, test and build. pnpm's version
 comes from `packageManager` in `package.json`. Lint uses oxlint because `typescript-eslint`
@@ -82,7 +82,7 @@ doesn't support TypeScript 7 yet.
 | `components/ui/` | Chakra provider, toaster, alerts, pager, confirm button |
 | `hooks/api.ts` | TanStack Query hooks for every endpoint the dashboard uses |
 | `network/` | API client, errors and types |
-| `lib/tariff.ts` | Tariff pricing (same rule as the API) for previews |
+| `lib/tariff.ts` | Tariff helpers (kind, ranges, money). Prices come from the API's `/v1/tariff-quote` |
 
 The dashboard is in English only; the web app is the part users see in Arabic.
 

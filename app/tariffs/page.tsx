@@ -6,8 +6,9 @@ import { LuPlus } from 'react-icons/lu'
 import AdminShell from '@/components/layout/AdminShell'
 import SeedTariffs from '@/components/SeedTariffs'
 import FormAlert from '@/components/ui/FormAlert'
-import { useTariffs } from '@/hooks/api'
-import { kindOf, money, schemeCost } from '@/lib/tariff'
+import { useTariffQuote, useTariffs } from '@/hooks/api'
+import { kindOf, money } from '@/lib/tariff'
+import type { TariffScheme } from '@/network/types'
 import { errorMessage } from '@/network/responses'
 
 const KIND = {
@@ -71,7 +72,7 @@ function Tariffs() {
                       </Badge>
                     </Table.Cell>
                     <Table.Cell>{s.effective_from}</Table.Cell>
-                    <Table.Cell textAlign="end">{kind === 'empty' ? '—' : money(schemeCost(s, 300).cost, s.currency)}</Table.Cell>
+                    <Table.Cell textAlign="end">{kind === 'empty' ? '—' : <Bill300 scheme={s} />}</Table.Cell>
                     <Table.Cell maxW="xs" truncate>
                       {s.source ? (
                         /^https?:\/\//.test(s.source) ? (
@@ -97,4 +98,14 @@ function Tariffs() {
       <SeedTariffs />
     </Stack>
   )
+}
+
+const KWH_300 = [300]
+
+/** The bill for a 300 kWh month under a saved scheme, priced by the API. */
+function Bill300({ scheme }: { scheme: TariffScheme }) {
+  const quote = useTariffQuote({ scheme_id: scheme.id }, KWH_300)
+  const cost = quote.data?.quotes[0]?.cost
+  if (quote.isPending) return <Skeleton h="4" w="20" display="inline-block" />
+  return <>{cost === undefined ? '—' : money(Number(cost), scheme.currency)}</>
 }

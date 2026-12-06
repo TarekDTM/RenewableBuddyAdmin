@@ -17,9 +17,11 @@ export interface Me {
   permissions: string[]
 }
 
-export interface AuthToken {
-  token: string
-  expiry: string
+/** POST /tariff-quote: months priced by the API. */
+export interface TariffQuote {
+  currency: string
+  quotes: { kwh: string; cost: string; group: number | null; zero_fee: boolean }[]
+  bills: { bill: string; kwh: string | null }[]
 }
 
 export interface PageMetadata {
