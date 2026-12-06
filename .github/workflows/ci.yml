@@ -10,16 +10,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # pnpm's version comes from "packageManager" in package.json.
       - uses: pnpm/action-setup@v4
-        with:
-          version: 11
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-      # Lint is skipped: typescript-eslint 8.x refuses to run with TypeScript 7.
+      - run: pnpm lint
+      - run: pnpm test
       - run: pnpm build
         env:
           NEXT_PUBLIC_API_URL: http://localhost:4000/v1

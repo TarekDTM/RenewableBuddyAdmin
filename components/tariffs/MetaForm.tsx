@@ -4,7 +4,7 @@ import { useState, type FormEvent } from 'react'
 import { Button, Field, Input, SimpleGrid, Stack } from '@chakra-ui/react'
 import type { TariffMeta } from '../../hooks/api'
 
-/** Title, currency, start date and source of a tariff scheme. */
+/** Title, currency, start date, source and per-scheme charges of a tariff scheme. */
 export default function MetaForm({
   initial,
   submitLabel,
@@ -29,6 +29,8 @@ export default function MetaForm({
       currency: meta.currency.trim().toUpperCase(),
       effective_from: meta.effective_from,
       source: meta.source.trim(),
+      stamp_per_kwh: meta.stamp_per_kwh.trim() || '0',
+      zero_month_fee: meta.zero_month_fee?.trim() ? meta.zero_month_fee.trim() : null,
     })
   }
 
@@ -62,6 +64,31 @@ export default function MetaForm({
             />
             <Field.HelperText>Where the rates come from, so they can be checked later.</Field.HelperText>
             <Field.ErrorText>{fieldErrors.source}</Field.ErrorText>
+          </Field.Root>
+          <Field.Root invalid={Boolean(fieldErrors.stamp_per_kwh)}>
+            <Field.Label>Stamp per kWh ({meta.currency || 'currency'})</Field.Label>
+            <Input
+              type="number"
+              min={0}
+              step="any"
+              value={meta.stamp_per_kwh}
+              onChange={(e) => set({ stamp_per_kwh: e.target.value })}
+            />
+            <Field.HelperText>Duty added to every kWh, e.g. EgyptERA&apos;s 3 pt (0.03) for commercial use. 0 for none.</Field.HelperText>
+            <Field.ErrorText>{fieldErrors.stamp_per_kwh}</Field.ErrorText>
+          </Field.Root>
+          <Field.Root invalid={Boolean(fieldErrors.zero_month_fee)}>
+            <Field.Label>Zero-consumption fee ({meta.currency || 'currency'})</Field.Label>
+            <Input
+              type="number"
+              min={0}
+              step="0.01"
+              placeholder="none"
+              value={meta.zero_month_fee ?? ''}
+              onChange={(e) => set({ zero_month_fee: e.target.value === '' ? null : e.target.value })}
+            />
+            <Field.HelperText>What a month with no use costs, instead of the first group&apos;s fee. Empty for none.</Field.HelperText>
+            <Field.ErrorText>{fieldErrors.zero_month_fee}</Field.ErrorText>
           </Field.Root>
         </SimpleGrid>
         <Button

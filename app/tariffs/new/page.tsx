@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Card, Stack, Text } from '@chakra-ui/react'
 import AdminShell from '@/components/layout/AdminShell'
@@ -11,7 +12,7 @@ import { ApiError, errorMessage } from '@/network/responses'
 export default function NewTariffPage() {
   const router = useRouter()
   const create = useCreateTariff()
-  const today = new Date().toISOString().slice(0, 10)
+  const [today] = useState(() => new Date().toISOString().slice(0, 10))
   const fieldErrors = create.error instanceof ApiError ? create.error.fieldErrors : {}
 
   return (
@@ -24,7 +25,7 @@ export default function NewTariffPage() {
               pick it once it has rates.
             </Text>
             <MetaForm
-              initial={{ title: '', currency: 'EGP', effective_from: today, source: '' }}
+              initial={{ title: '', currency: 'EGP', effective_from: today, source: '', stamp_per_kwh: '0', zero_month_fee: null }}
               submitLabel="Create scheme"
               saving={create.isPending}
               fieldErrors={fieldErrors}

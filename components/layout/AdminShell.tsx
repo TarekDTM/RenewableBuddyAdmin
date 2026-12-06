@@ -2,7 +2,7 @@
 
 import NextLink from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useSyncExternalStore, type ReactNode } from 'react'
 import { Badge, Box, Button, Center, Container, Flex, Heading, HStack, Spinner, Stack, Text } from '@chakra-ui/react'
 import { LuFileText, LuFolderKanban, LuLayoutDashboard, LuReceipt, LuUsers } from 'react-icons/lu'
 import FormAlert from '../ui/FormAlert'
@@ -27,6 +27,8 @@ function Loading() {
   )
 }
 
+const noSubscribe = () => () => {}
+
 /**
  * The dashboard frame. Only signed-in users holding admin:access see the
  * page; others are sent to /login. The API checks the permission again on
@@ -35,9 +37,8 @@ function Loading() {
 export default function AdminShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const token = useSession((s) => s.token)
   // The session lives in localStorage, so the server and the first client
-  // render both show the spinner; the check happens after mounting.
-  const [hydrated, setHydrated] = useState(false)
-  useEffect(() => setHydrated(true), [])
+  // render both show the spinner; the check happens on the client only.
+  const hydrated = useSyncExternalStore(noSubscribe, () => true, () => false)
   const router = useRouter()
   const pathname = usePathname()
   const me = useMe()

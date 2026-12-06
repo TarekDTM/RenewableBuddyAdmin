@@ -33,6 +33,9 @@ export function ColorModeProvider(props: ColorModeProviderProps) {
 
     document.documentElement.classList.toggle("dark", initialMode === "dark")
     document.documentElement.classList.toggle("light", initialMode === "light")
+    // Read after mount on purpose: localStorage and matchMedia don't exist on
+    // the server, and reading them during render would break hydration.
+    // oxlint-disable-next-line react/set-state-in-effect
     setColorModeState(initialMode)
   }, [])
 

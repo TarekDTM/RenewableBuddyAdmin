@@ -90,6 +90,10 @@ export interface TariffScheme {
   currency: string
   effective_from: string
   source: string
+  /** Duty added to every kWh on top of the energy rate. */
+  stamp_per_kwh: string
+  /** What a month with no consumption costs; null when the scheme has no such fee. */
+  zero_month_fee: string | null
   created_at: string
   version: number
   tiers: TariffTier[]

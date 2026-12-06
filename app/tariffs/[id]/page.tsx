@@ -91,10 +91,14 @@ function TariffEditor({ scheme }: { scheme: TariffScheme }) {
   // The draft as the API would store it, for the price preview.
   const draft = useMemo(
     () =>
-      mode === 'tiered'
-        ? { tiers: tiersFromBands(tiers), groups: [] }
-        : { tiers: [], groups: groupsFromDrafts(groups) },
-    [mode, tiers, groups],
+      ({
+        ...(mode === 'tiered'
+          ? { tiers: tiersFromBands(tiers), groups: [] }
+          : { tiers: [], groups: groupsFromDrafts(groups) }),
+        stamp_per_kwh: scheme.stamp_per_kwh,
+        zero_month_fee: scheme.zero_month_fee,
+      }),
+    [mode, tiers, groups, scheme.stamp_per_kwh, scheme.zero_month_fee],
   )
 
   const saveRates = async () => {
@@ -147,6 +151,8 @@ function TariffEditor({ scheme }: { scheme: TariffScheme }) {
               currency: scheme.currency,
               effective_from: scheme.effective_from,
               source: scheme.source ?? '',
+              stamp_per_kwh: scheme.stamp_per_kwh ?? '0',
+              zero_month_fee: scheme.zero_month_fee ?? null,
             }}
             submitLabel="Save details"
             saving={update.isPending}
@@ -297,10 +303,19 @@ function TariffEditor({ scheme }: { scheme: TariffScheme }) {
   )
 }
 
-const SAMPLES = [50, 100, 200, 350, 650, 1000, 1500]
+const SAMPLES = [0, 50, 100, 200, 350, 650, 1000, 1500]
 
-/** Monthly bills under the draft rates, priced the same way as the API. */
-function PricePreview({ scheme, currency }: { scheme: Pick<TariffScheme, 'tiers' | 'groups'>; currency: string }) {
+/**
+ * Monthly bills under the draft rates and the saved stamp and zero fee,
+ * priced the same way as the API.
+ */
+function PricePreview({
+  scheme,
+  currency,
+}: {
+  scheme: Pick<TariffScheme, 'tiers' | 'groups' | 'stamp_per_kwh' | 'zero_month_fee'>
+  currency: string
+}) {
   const [custom, setCustom] = useState('300')
   const rows = [...new Set([...SAMPLES, Number(custom)].filter((k) => Number.isFinite(k) && k >= 0))].sort((a, b) => a - b)
   const valid = scheme.tiers.every((t) => t.rate_per_kwh !== '') && scheme.groups.every((g) => g.tiers.every((t) => t.rate_per_kwh !== ''))
@@ -326,11 +341,11 @@ function PricePreview({ scheme, currency }: { scheme: Pick<TariffScheme, 'tiers'
           </Table.Header>
           <Table.Body>
             {rows.map((kwh) => {
-              const { cost, group } = schemeCost(scheme, kwh)
+              const { cost, group, zero } = schemeCost(scheme, kwh)
               return (
                 <Table.Row key={kwh} fontWeight={kwh === Number(custom) ? 'semibold' : undefined}>
                   <Table.Cell>{kwh} kWh</Table.Cell>
-                  {scheme.groups.length > 0 && <Table.Cell>{group}</Table.Cell>}
+                  {scheme.groups.length > 0 && <Table.Cell>{zero ? 'zero fee' : group}</Table.Cell>}
                   <Table.Cell textAlign="end">{money(cost, currency)}</Table.Cell>
                   <Table.Cell textAlign="end">{kwh > 0 ? (cost / kwh).toFixed(3) : '—'}</Table.Cell>
                 </Table.Row>

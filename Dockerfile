@@ -7,7 +7,7 @@
 # argument: changing it means rebuilding the image.
 
 FROM node:24-alpine AS base
-RUN corepack enable && corepack prepare pnpm@12.26.0 --activate
+RUN corepack enable && corepack prepare pnpm@11.22.0 --activate
 WORKDIR /app
 
 FROM base AS deps

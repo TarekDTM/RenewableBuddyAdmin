@@ -36,14 +36,14 @@ at build time). Its origin must be in the API's `TRUSTED_CORS_ORIGINS`.
 | `/users/[id]` | Rename, activate or deactivate, set permissions, "Make admin", delete (with their projects and readings) |
 | `/projects` | Every project with its owner, tariff, devices and last reading; search by title or owner email, filter by owner (`?owner=`), delete |
 | `/tariffs` | Tariff schemes, what 300 kWh a month costs under each, and **Seed official tariffs** |
-| `/tariffs/new`, `/tariffs/[id]` | Create a scheme and edit its details and rates: progressive tiers, or consumption groups with their own tiers and monthly fee. A bill preview prices sample months with the unsaved rates, by the API's rule |
+| `/tariffs/new`, `/tariffs/[id]` | Create a scheme and edit its details (including the stamp per kWh and the zero-consumption fee) and rates: progressive tiers, or consumption groups with their own tiers and monthly fee. A bill preview prices sample months, 0 kWh included, with the unsaved rates, by the API's rule |
 | `/documents` | Energy documents: list, create, edit, delete |
 
 ### Seeding tariffs
 
 **Seed official tariffs** calls `POST /v1/admin/seed/tariffs`. It adds EgyptERA's April 2026 tariffs
-(residential, commercial, low-voltage irrigation) with their consumption groups, monthly fees and
-the source page. Schemes whose title already exists are skipped, unless "Replace" is ticked, which
+(residential, commercial, low-voltage irrigation) with their consumption groups, monthly fees,
+consumption stamp, zero-consumption fee and the source page. Schemes whose title already exists are skipped, unless "Replace" is ticked, which
 resets their dates, source and groups to the official values. The result lists what was created,
 updated and skipped. Check the rates against the regulator before relying on them.
 
@@ -65,9 +65,12 @@ The session token is kept in `localStorage` under its own key, separate from the
 | `pnpm dev` | Development server on port 3001 |
 | `pnpm build` / `pnpm start` | Production build and server (port 3001) |
 | `pnpm typecheck` | TypeScript check |
+| `pnpm lint` | oxlint (`.oxlintrc.json`, same rules as the web app) |
+| `pnpm test` | Unit tests (Vitest, `tests/`): the preview's tariff pricing against the API's hand-worked bills |
 
-CI (`.github/workflows/ci.yml`) installs, type-checks and builds. Lint is skipped for the same
-reason as in the web app: `typescript-eslint` 8.x refuses to run with TypeScript 7.
+CI (`.github/workflows/ci.yml`) runs install, typecheck, lint, test and build. pnpm's version
+comes from `packageManager` in `package.json`. Lint uses oxlint because `typescript-eslint`
+doesn't support TypeScript 7 yet.
 
 ## Code layout
 

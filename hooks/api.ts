@@ -178,6 +178,10 @@ export interface TariffMeta {
   currency: string
   effective_from: string
   source: string
+  /** Duty on every kWh; "0" for none. */
+  stamp_per_kwh: string
+  /** What a month with 0 kWh costs; null for no such fee. */
+  zero_month_fee: string | null
 }
 
 export function useCreateTariff() {
