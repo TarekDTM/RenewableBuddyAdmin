@@ -4,3 +4,6 @@ allowBuilds:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+overrides:
+  # Fixes GHSA-73wf-gq98-2v4g (pulled in by next > styled-jsx > @babel/core).
+  browserslist: ^4.28.7

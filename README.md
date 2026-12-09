@@ -95,3 +95,7 @@ docker run -p 3001:3001 renewable-buddy-admin
 
 Don't expose the dashboard more widely than you need to: it is only as safe as the admin accounts'
 passwords, and the API is the only thing checking permissions.
+
+## License
+
+[MIT](LICENSE)
