@@ -37,8 +37,7 @@ import { toaster } from '@/components/ui/toaster'
 import {
   type QuoteTariff,
   useDeleteTariff,
-  useReplaceGroups,
-  useReplaceTiers,
+  useReplaceRates,
   useTariff,
   useTariffQuote,
   useUpdateTariff,
@@ -76,8 +75,7 @@ export default function TariffPage() {
 function TariffEditor({ scheme }: { scheme: TariffScheme }) {
   const router = useRouter()
   const update = useUpdateTariff(scheme.id)
-  const replaceTiers = useReplaceTiers(scheme.id)
-  const replaceGroups = useReplaceGroups(scheme.id)
+  const replaceRates = useReplaceRates(scheme.id)
   const remove = useDeleteTariff()
 
   const [mode, setMode] = useState<'tiered' | 'grouped'>(scheme.groups.length > 0 ? 'grouped' : 'tiered')
@@ -114,13 +112,11 @@ function TariffEditor({ scheme }: { scheme: TariffScheme }) {
     setRateError(undefined)
     setSaving(true)
     try {
-      if (mode === 'tiered') {
-        await replaceTiers.mutateAsync(tiersFromBands(tiers))
-        // Groups take precedence over tiers, so drop them to switch to tiers.
-        if (scheme.groups.length > 0) await replaceGroups.mutateAsync([])
-      } else {
-        await replaceGroups.mutateAsync(groupsFromDrafts(groups))
-      }
+      // Groups take precedence over tiers, so saving tiers also drops any
+      // groups; the API does both in one transaction.
+      await replaceRates.mutateAsync(
+        mode === 'tiered' ? { tiers: tiersFromBands(tiers), groups: [] } : { groups: groupsFromDrafts(groups) },
+      )
       toaster.success({ title: 'Rates saved' })
     } catch (e) {
       setRateError(errorMessage(e))
