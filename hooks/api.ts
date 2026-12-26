@@ -209,20 +209,15 @@ export function useUpdateTariff(id: number) {
   })
 }
 
-export function useReplaceTiers(id: number) {
+/**
+ * Replaces a scheme's tiers, groups or both in one request, which the API
+ * applies in one transaction; a list left out stays as it is.
+ */
+export function useReplaceRates(id: number) {
   const invalidate = useInvalidateTariffs()
   return useMutation({
-    mutationFn: (tiers: TariffTier[]) =>
-      api<{ data: TariffScheme }>(`tariff-schemes/${id}/tiers`, { method: 'PUT', body: { tiers } }),
-    onSuccess: invalidate,
-  })
-}
-
-export function useReplaceGroups(id: number) {
-  const invalidate = useInvalidateTariffs()
-  return useMutation({
-    mutationFn: (groups: TariffGroup[]) =>
-      api<{ data: TariffScheme }>(`tariff-schemes/${id}/groups`, { method: 'PUT', body: { groups } }),
+    mutationFn: (rates: { tiers?: TariffTier[]; groups?: TariffGroup[] }) =>
+      api<{ data: TariffScheme }>(`tariff-schemes/${id}/rates`, { method: 'PUT', body: rates }),
     onSuccess: invalidate,
   })
 }
